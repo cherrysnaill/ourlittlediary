@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>-our little memory</title>
+    <!-- Import Elegant Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #fdf0f4;
+            --page-color: #fffaf0; 
+            --accent-color: #c2185b;
+            --ink-color: #2b1f24; 
+            --highlight-ink: #9e1b40; 
+            --leather-dark: #3a0d1a;
+            --leather-light: #521426;
+            --gold: #dfb15b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* Upgraded dreamy gradient background */
+            background: radial-gradient(circle at center, #ffeeef 0%, #fdf0f4 50%, #f9dbe3 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden; 
+            font-family: 'Georgia', serif;
+        }
+
+        /* --- Click-Pop Interactive Hearts --- */
+        .click-heart {
+            position: absolute;
+            pointer-events: none;
+            font-size: 22px;
+            z-index: 999999;
+            animation: popClick 1s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            transform: translate(-50%, -50%);
+            user-select: none;
+        }
+
+        @keyframes popClick {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); }
+            50% { opacity: 0.9; transform: translate(calc(-50% + var(--tx)), -60px) scale(1.2); }
+            100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), -120px) scale(0.8); }
+        }
+
+        /* --- Floating Hearts Background --- */
+        #hearts-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: -1; overflow: hidden;
+        }
+        .heart {
+            position: absolute; bottom: -50px; width: 14px; height: 14px;
+            background-color: var(--accent-color);
+            transform: rotate(-45deg); opacity: 0.20;
+            animation: floatUp 10s infinite ease-in;
+        }
+        .heart::before, .heart::after {
+            content: ''; position: absolute; width: 14px; height: 14px;
+            background-color: var(--accent-color); border-radius: 50%;
+        }
+        .heart::before { top: -7px; left: 0; }
+        .heart::after { top: 0; left: 7px; }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(-45deg) scale(0.8); opacity: 0; }
+            20% { opacity: 0.35; }
+            100% { transform: translateY(-110vh) rotate(-45deg) scale(1.4); opacity: 0; }
+        }
+
+        /* --- Pulsing Button Animation --- */
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(194, 24, 91, 0.5); }
+            70% { box-shadow: 0 0 0 12px rgba(194, 24, 91, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(194, 24, 91, 0); }
+        }
+
+        /* --- Password Lock Screen --- */
+        #login-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(253, 240, 244, 0.92); backdrop-filter: blur(10px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999; transition: opacity 0.5s ease;
+        }
+        .login-box {
+            background: rgba(255, 255, 255, 0.9); padding: 45px; border-radius: 25px;
+            box-shadow: 0 25px 50px rgba(194, 24, 91, 0.15), inset 0 0 0 2px #fff; 
+            text-align: center; max-width: 400px; width: 90%; border: 1px solid #f8bbd0;
+        }
+        .login-box h2 {
+            color: var(--accent-color); margin-bottom: 8px; font-size: 42px;
+            font-family: 'Caveat', cursive;
+        }
+        .login-box p { color: #666; margin-bottom: 25px; font-size: 15px; font-family: sans-serif;}
+        .login-box input {
+            width: 100%; padding: 14px; border: 2px solid #f8bbd0;
+            border-radius: 12px; outline: none; font-size: 16px; text-align: center;
+            margin-bottom: 20px; transition: all 0.3s;
+            background: #fffafa;
+        }
+        .login-box input:focus { border-color: var(--accent-color); background: #fff; box-shadow: 0 0 10px rgba(194,24,91,0.1); }
+        
+        .login-box button {
+            background-color: var(--accent-color); color: white; border: none;
+            padding: 14px 30px; border-radius: 12px; font-size: 17px;
+            cursor: pointer; transition: background-color 0.3s, transform 0.2s; width: 100%;
+            font-family: sans-serif; font-weight: bold;
+            animation: pulseGlow 2s infinite; 
+        }
+        .login-box button:hover { background-color: #9e1046; transform: translateY(-2px); }
+        #error-msg {
+            color: var(--accent-color); font-weight: bold; font-size: 14px;
+            margin-top: 15px; display: none; font-family: sans-serif;
+        }
+
+        /* --- Main Layout Container --- */
+        #app-container {
+            display: none; 
+            flex-direction: column; 
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 100vh;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .scale-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+        
+        @media (max-width: 850px) { .scale-wrapper { transform: scale(0.9); } }
+        @media (max-width: 750px) { .scale-wrapper { transform: scale(0.8); } }
+        @media (max-width: 650px) { .scale-wrapper { transform: scale(0.7); } }
+        @media (max-width: 550px) { .scale-wrapper { transform: scale(0.6); } }
+        @media (max-width: 450px) { .scale-wrapper { transform: scale(0.5); } }
+
+        /* --- Realistic Book Mechanics --- */
+        .book-wrapper {
+            position: relative; 
+            width: 800px; 
+            height: 560px; 
+            perspective: 2500px;
+        }
+
+        .book {
+            width: 100%; 
+            height: 100%; 
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.9s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        .book.closed {
+            transform: translateX(-25%);
+        }
+
+        .static-right {
+            position: absolute; 
+            width: 50%; height: 100%; 
+            top: 0; left: 50%;
+            z-index: 1; 
+            box-shadow: 10px 10px 30px rgba(0,0,0,0.15);
+            border-radius: 0 12px 12px 0;
+        }
+
+        .cover-hinge {
+            position: absolute; 
+            width: 50%; height: 100%; 
+            top: 0; left: 50%;
+            z-index: 10;
+            transform-style: preserve-3d; 
+            transform-origin: left center;
+            transition: transform 0.9s cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+        }
+
+        .cover-hinge.flipped {
+            transform: rotateY(-180deg);
+            cursor: default;
+        }
+
+        .front, .back {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            backface-visibility: hidden; display: block; overflow: hidden;
+        }
+
+        .front { transform: rotateY(0deg); z-index: 2; }
+        .back { transform: rotateY(180deg); z-index: 1; }
+
+        /* --- Enhanced Leather Cover Design --- */
+        .cover-front {
+            background-color: var(--leather-dark);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(255,255,255,0.08) 0%, transparent 80%),
+                repeating-linear-gradient(45deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 2px, transparent 2px, transparent 4px);
+            border-radius: 0 12px 12px 0;
+            box-shadow: 15px 15px 40px rgba(0,0,0,0.35), inset 4px 0 10px rgba(0,0,0,0.4), inset 0 0 20px rgba(255,255,255,0.03);
+            display: flex; justify-content: center; align-items: center; 
+        }
+
+        .cover-front::after {
+            content: ''; position: absolute;
+            top: 12px; bottom: 12px; left: 16px; right: 12px;
+            border: 2px dashed rgba(255, 255, 255, 0.12);
+            border-radius: 0 8px 8px 0;
+            pointer-events: none;
+        }
+
+        .spine-crease {
+            position: absolute; top: 0; bottom: 0; left: 0; width: 15px;
+            background: linear-gradient(to right, rgba(255,255,255,0.05), rgba(0,0,0,0.5), rgba(255,255,255,0.05));
+            z-index: 5;
+        }
+
+        /* Shimmering Gold Foil Embossed Label */
+        @keyframes goldShimmer {
+            0% { text-shadow: 1px 1px 2px #000, 0 0 8px rgba(223, 177, 91, 0.3); }
+            50% { text-shadow: 1px 1px 2px #000, 0 0 15px rgba(223, 177, 91, 0.6); }
+            100% { text-shadow: 1px 1px 2px #000, 0 0 8px rgba(223, 177, 91, 0.3); }
+        }
+
+        .gold-label {
+            border: 2px solid var(--gold); padding: 30px 45px; border-radius: 8px;
+            background: rgba(20, 4, 10, 0.7); box-shadow: 0 5px 15px rgba(0,0,0,0.6), inset 0 0 15px rgba(223, 177, 91, 0.15);
+            text-align: center; border-style: double; border-width: 4px; z-index: 10;
+        }
+        .gold-label h1 {
+            color: #efcf8d; font-family: 'Playfair Display', serif; font-size: 32px;
+            letter-spacing: 2px; text-transform: uppercase;
+            animation: goldShimmer 3s infinite; 
+        }
+
+        .cover-back {
+            border-radius: 12px 0 0 12px;
+            box-shadow: -10px 10px 30px rgba(0,0,0,0.15);
+        }
+
+        /* --- Internal Diary Strict Grid System --- */
+        .diary-page {
+            background-color: var(--page-color);
+            background-image: linear-gradient(#e8dfd8 1px, transparent 1px);
+            background-size: 100% 28px; 
+            position: relative;
+            padding: 28px 40px 0 40px; /* Increased side padding for better margins */
+            height: 100%;
+            overflow: hidden; 
+        }
+
+        /* Cute Pen Doodles */
+        .doodle {
+            position: absolute;
+            font-family: 'Caveat', cursive;
+            color: var(--highlight-ink);
+            opacity: 0.5;
+            z-index: 4;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .spine-shadow-left {
+            position: absolute; top: 0; bottom: 0; right: 0; width: 40px;
+            background: linear-gradient(to left, rgba(0,0,0,0.15) 0%, transparent 100%); pointer-events: none;
+            z-index: 20;
+        }
+        .spine-shadow-right {
+            position: absolute; top: 0; bottom: 0; left: 0; width: 40px;
+            background: linear-gradient(to right, rgba(0,0,0,0.15) 0%, transparent 100%); pointer-events: none;
+            z-index: 20;
+        }
+        
+        .diary-page::before {
+            content: ''; position: absolute; top: 0; bottom: 0;
+            width: 2px; background-color: #f48fb1; opacity: 0.6; z-index: 0;
+        }
+        .left-page::before { right: 30px; } 
+        .right-page::before { left: 30px; } 
+
+        .diary-content {
+            position: relative; z-index: 5;
+            display: block; 
+        }
+
+        /* --- FLAWLESS NATURAL WRAPPING --- */
+        .diary-line {
+            line-height: 28px; /* Matches grid perfectly */
+            font-family: 'Caveat', cursive; 
+            font-size: 21px; 
+            color: var(--ink-color);
+            /* Removed height, white-space, and overflow so text naturally wraps inside margins */
+        }
+        
+        .spacer {
+            height: 28px;
+            width: 100%;
+            display: block;
+        }
+
+        .highlight-text { 
+            color: var(--highlight-ink); 
+            font-weight: 700; 
+            font-size: 22px; 
+        }
+        
+        .date-header { 
+            float: right; 
+            color: #8c7373; 
+            font-family: 'Playfair Display', serif; 
+            font-size: 14px; 
+            font-style: italic; 
+        }
+
+        /* --- Perfected Polaroid Styling --- */
+        .polaroid-container {
+            display: flex; justify-content: center; align-items: center; 
+            width: 100%; margin: 0; 
+        }
+        
+        .left-polaroid { height: 196px; } 
+        .right-polaroid { height: 140px; } 
+
+        .polaroid {
+            background: #fff; 
+            box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+            position: relative; 
+            border: 1px solid #e0e0e0;
+            border-radius: 2px;
+        }
+        
+        .left-polaroid .polaroid { padding: 8px 8px 24px 8px; width: 170px; }
+        .left-polaroid img { height: 130px; }
+        
+        .right-polaroid .polaroid { padding: 6px 6px 20px 6px; width: 140px; }
+        .right-polaroid img { height: 95px; }
+
+        .polaroid img { 
+            width: 100%; object-fit: cover; object-position: center 20%;
+            background-color: #f5f5f5; display: block;
+            border: 1px solid rgba(0,0,0,0.05); 
+        }
+        
+        .tilt-left { transform: rotate(-3deg); transition: transform 0.3s; }
+        .tilt-right { transform: rotate(2deg); transition: transform 0.3s; } 
+        
+        .polaroid:hover { transform: scale(1.02) rotate(0deg); z-index: 10; }
+
+        .tape {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(-1.5deg);
+            width: 75px; height: 22px; 
+            background-color: rgba(255, 255, 245, 0.4);
+            border: none; border-left: 1px dashed rgba(0,0,0,0.1); border-right: 1px dashed rgba(0,0,0,0.1);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08), inset 0 0 3px rgba(255,255,255,0.6); 
+            backdrop-filter: blur(1px); z-index: 10;
+        }
+
+        /* --- UI Controls --- */
+        .controls {
+            display: flex; gap: 20px; justify-content: center; margin-top: 35px; z-index: 50;
+        }
+        .btn {
+            background-color: var(--accent-color); color: white; border: none;
+            padding: 12px 28px; border-radius: 25px; font-size: 15px;
+            font-family: 'Playfair Display', serif; font-weight: 600; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(194, 24, 91, 0.25); transition: all 0.25s ease;
+        }
+        
+        #next-btn:not(:disabled) { animation: pulseGlow 2s infinite; }
+        
+        .btn:hover:not(:disabled) { background-color: #9e1046; transform: translateY(-2px); }
+        .btn:disabled { background-color: #f48fb1; cursor: not-allowed; opacity: 0.6; box-shadow: none; animation: none;}
+    </style>
+</head>
+<body>
+
+    <div id="hearts-container"></div>
+
+    <!-- Login Modal -->
+    <div id="login-modal">
+        <div class="login-box">
+            <h2>-our little memory</h2>
+            <p>Please enter our password to open the diary.</p>
+            <input type="password" id="password-input" placeholder="Password" />
+            <button id="login-btn">Unlock</button>
+            <div id="error-msg">Incorrect password! Please try again.</div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app-container">
+        <div class="scale-wrapper">
+            
+            <div class="book-wrapper">
+                
+                <!-- The Book Object -->
+                <div class="book closed" id="book">
+
+                    <!-- RIGHT PAGE (Always statically on the bottom layer) -->
+                    <div class="static-right">
+                        <div class="diary-page right-page">
+                            <div class="spine-shadow-right"></div>
+                            
+                            <!-- Cute Doodles on the right page -->
+                            <div class="doodle" style="bottom: 40px; right: 50px; font-size: 24px; transform: rotate(-10deg);">xoxo</div>
+                            <div class="doodle" style="top: 150px; right: 40px; font-size: 30px; transform: rotate(15deg);">&hearts;</div>
+
+                            <!-- Right Page Dynamic Grid Flow -->
+                            <div class="diary-content">
+                                <div class="diary-line">
+                                    Every moment with you feels like a dream. 
+                                    We put the love wallpaper on August 22 last year... 
+                                    Today marks when we first started talking. <span class="highlight-text">A whole year of us.</span>
+                                </div>
+                                
+                                <div class="polaroid-container right-polaroid">
+                                    <div class="polaroid tilt-right">
+                                        <div class="tape"></div>
+                                        <img src="image2.jpg" alt="Our Picture">
+                                    </div>
+                                </div>
+
+                                <div class="diary-line highlight-text">
+                                    ami tor jonne shob change korte raaji achi, 
+                                    ami toke shob shomoy pochondo korbo and dont ever feel that ami toke pochondo kora bondo korbo because i will never ever be able to &lt;3
+                                </div>
+                                
+                                <div class="spacer"></div>
+                                
+                                <div class="diary-line">
+                                    You fill all my days with endless happiness.<br>
+                                    <div style="text-align: right; width: 100%;">Forever Yours.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- THE COVER HINGE (Rotates 3D to reveal left page) -->
+                    <div class="cover-hinge" id="cover">
+                        
+                        <!-- FRONT OF COVER: Leather Design -->
+                        <div class="front cover-front">
+                            <div class="spine-crease"></div>
+                            <div class="gold-label">
+                                <h1>-our little<br>memory</h1>
+                            </div>
+                        </div>
+                        
+                        <!-- BACK OF COVER: Left Diary Page -->
+                        <div class="back cover-back diary-page left-page">
+                            <div class="spine-shadow-left"></div>
+                            
+                            <!-- Cute Doodles on the left page -->
+                            <div class="doodle" style="top: 80px; left: 60px; font-size: 28px; transform: rotate(-20deg);">&starf;</div>
+
+                            <!-- Left Page Dynamic Grid Flow -->
+                            <div class="diary-content">
+                                
+                                <div class="diary-line">
+                                    <span class="date-header">August 16</span>
+                                </div>
+                                
+                                <div class="spacer"></div>
+                                
+                                <div class="polaroid-container left-polaroid">
+                                    <div class="polaroid tilt-left">
+                                        <div class="tape"></div>
+                                        <img src="image1.jpg" alt="Our Picture">
+                                    </div>
+                                </div>
+                                
+                                <div class="spacer"></div>
+                                
+                                <div class="diary-line" style="text-align: center;">
+                                    My Dearest Sulagna,<br>
+                                    I love you more deeply than words<br>
+                                    could ever truly capture.
+                                </div>
+                                
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- UI Controls -->
+            <div class="controls">
+                <button class="btn" id="prev-btn" disabled>&#8592; Close Book</button>
+                <button class="btn" id="next-btn">Open Diary &#8594;</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CUTE FEATURE: Click Anywhere to Pop Hearts! ---
+        document.addEventListener('click', function(e) {
+            if(e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+
+            const heart = document.createElement('div');
+            heart.classList.add('click-heart');
+            
+            const heartEmojis = ['💖', '💕', '💗', '💓', '💘'];
+            heart.innerText = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+            
+            heart.style.left = `${e.pageX}px`;
+            heart.style.top = `${e.pageY}px`;
+            
+            const randomX = (Math.random() - 0.5) * 60; 
+            heart.style.setProperty('--tx', `${randomX}px`);
+            
+            document.body.appendChild(heart);
+            
+            setTimeout(() => {
+                heart.remove();
+            }, 1000);
+        });
+
+        // Background Hearts Setup
+        const heartsContainer = document.getElementById('hearts-container');
+        for (let i = 0; i < 20; i++) {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.style.left = `${Math.random() * 100}%`;
+            heart.style.animationDuration = `${6 + Math.random() * 8}s`;
+            heart.style.animationDelay = `${Math.random() * 10}s`;
+            heart.style.transform = `rotate(-45deg) scale(${0.5 + Math.random() * 0.7})`;
+            heartsContainer.appendChild(heart);
+        }
+
+        // Password Unlock Logic
+        const loginModal = document.getElementById('login-modal');
+        const appContainer = document.getElementById('app-container');
+        const passInput = document.getElementById('password-input');
+        const loginBtn = document.getElementById('login-btn');
+        const errorMsg = document.getElementById('error-msg');
+        const CORRECT_PASSWORD = "ML17";
+
+        function unlockBook() {
+            if (passInput.value === CORRECT_PASSWORD) {
+                errorMsg.style.display = "none";
+                loginModal.style.opacity = "0";
+                setTimeout(() => {
+                    loginModal.style.display = "none";
+                    appContainer.style.display = "flex";
+                }, 500);
+            } else {
+                errorMsg.style.display = "block";
+                passInput.value = "";
+                passInput.focus();
+            }
+        }
+        loginBtn.addEventListener('click', unlockBook);
+        passInput.addEventListener('keypress', e => { if (e.key === 'Enter') unlockBook(); });
+
+        // Physical Book Animation Controllers
+        const prevBtn = document.getElementById("prev-btn");
+        const nextBtn = document.getElementById("next-btn");
+        const book = document.getElementById("book");
+        const cover = document.getElementById("cover");
+
+        let isOpen = false;
+
+        function openBook() {
+            if (!isOpen) {
+                book.classList.remove("closed");
+                cover.classList.add("flipped");
+                
+                isOpen = true;
+                prevBtn.disabled = false;
+                nextBtn.disabled = true;
+            }
+        }
+
+        function closeBook() {
+            if (isOpen) {
+                book.classList.add("closed");
+                cover.classList.remove("flipped");
+                
+                isOpen = false;
+                prevBtn.disabled = true;
+                nextBtn.disabled = false;
+            }
+        }
+
+        nextBtn.addEventListener("click", openBook);
+        prevBtn.addEventListener("click", closeBook);
+        
+        cover.addEventListener("click", () => {
+            if (isOpen) closeBook();
+            else openBook();
+        });
+    </script>
+</body>
+</html>
